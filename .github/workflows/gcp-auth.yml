@@ -1,0 +1,26 @@
+name: GCP access check
+
+# Proves that GitHub Actions can reach GCP without a stored key.
+# GCP only accepts tokens issued for the main branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/gcp-auth.yml]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: google-github-actions/auth@v3.1.0
+        with:
+          workload_identity_provider: projects/376863518189/locations/global/workloadIdentityPools/github/providers/github-main
+          service_account: deployer-sa@lichess-churn-2026.iam.gserviceaccount.com
+          create_credentials_file: true
+      - uses: google-github-actions/setup-gcloud@v3.0.1
+      - run: gcloud artifacts docker images list us-central1-docker.pkg.dev/lichess-churn-2026/lichess-churn
